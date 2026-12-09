@@ -1,50 +1,3 @@
-@import url('../css2');
-
-.venda{
-    position: fixed;
-    top: 1rem;         /* top-4 => 1rem */
-    right: 1rem;       /* right-4 => 1rem */
-    z-index: 30;       /* z-30 */
-    display: flex;     /* flex */
-    align-items: center; /* items-center */
-    gap: 0.75rem;
-}
-
-.venda-1{
-    display: flex;                  /* flex */
-    align-items: center;           /* items-center */
-    justify-content: center;       /* justify-center */
-    font-size: 0.75rem;            /* text-xs => 12px */
-    font-weight: 500;              /* font-medium */
-    border-radius: 5px;            /* rounded-[5px] */
-    background-color: rgba(51, 51, 51, 0.8); /* bg-gray-100 + bg-opacity-80 */
-    backdrop-filter: blur(4px);    /* backdrop-blur */
-    transition: background-color 0.2s ease-in-out; /* transition ease-in-out duration-200 */
-    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1); /* shadow-md */
-
-}
-
-.venda-2{
-    cursor: pointer;               /* cursor-pointer */
-    display: flex;                 /* flex */
-    align-items: center;          /* items-center */
-    justify-content: center;      /* justify-center */
-    padding-left: 0.75rem;        
-    padding-right: 0.75rem;
-    padding-bottom: 0.5rem;
-    border-radius: 0.375rem;      
-}
-
-.venda-3{
-    display: flex;               
-    align-items: center;   
-    text-align: center;
-    font-family: Arial, Helvetica, sans-serif;       
-    justify-content: center;
-    padding-top: 5;
-    color: #ffffff;
-}
-
 body {
     margin: 0;
     padding: 0;
@@ -66,14 +19,50 @@ body {
 }
 
 
+:root {
+    /* Sentido da rotação do vídeo de fundo no mobile em retrato (90deg ou -90deg) */
+    --bg-video-mobile-rotation: 90deg;
+}
+
+#bg-video,
 video {
     position: fixed;
-    top: 0;
-    left: 0;
+    inset: 0;
     width: 100%;
     height: 100%;
     object-fit: cover;
+    object-position: center;
     z-index: -1;
+    pointer-events: none;
+}
+
+/* Mobile em retrato: gira apenas o vídeo de fundo em 90° mantendo proporção e tela cheia */
+@media (max-width: 767px) and (orientation: portrait) {
+    #bg-video {
+        position: fixed;
+        top: 50%;
+        left: 50%;
+        right: auto;
+        bottom: auto;
+        width: 100vh;
+        width: 100dvh;
+        height: 100vw;
+        height: 100dvw;
+        min-width: 100vh;
+        min-width: 100dvh;
+        min-height: 100vw;
+        min-height: 100dvw;
+        max-width: none;
+        max-height: none;
+        object-fit: cover;
+        object-position: center;
+        transform: translate3d(-50%, -50%, 0) rotate(var(--bg-video-mobile-rotation, 90deg));
+        transform-origin: center center;
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+        z-index: -1;
+        pointer-events: none;
+    }
 }
 
 
@@ -88,16 +77,177 @@ video {
 
 
 .discord-profile {
-    
+    box-sizing: border-box;
+    width: min(385px, calc(100vw - 32px));
+    max-width: min(385px, calc(100vw - 32px));
+    min-height: 500px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
     text-align: center;
-    padding: 90px;
+    padding: 64px 36px 52px;
     border-radius: 12px;
-    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2), 0 0 20px rgba(0, 0, 0, 0.4);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    box-shadow:
+        0 4px 8px rgba(0, 0, 0, 0.2),
+        0 0 20px rgba(0, 0, 0, 0.4),
+        inset 0 0 14px var(--spotify-glow, transparent);
     color: #FFFFFF;
     position: relative;
-    margin: 10px;
-    max-width: 150px;
-    background: linear-gradient(to bottom, rgba(0, 0, 0, 0) 0%, #000000 100%);
+    margin: 0 auto;
+    background: linear-gradient(to bottom, rgba(0, 0, 0, 0.22) 0%, #000000 100%);
+    transform-style: preserve-3d;
+    will-change: transform;
+    transition:
+        border-color 0.35s ease,
+        box-shadow 0.35s ease;
+}
+
+.discord-profile.is-tilting {
+    border-color: rgba(255, 255, 255, 0.11);
+    box-shadow:
+        0 16px 38px rgba(0, 0, 0, 0.55),
+        0 0 24px rgba(0, 0, 0, 0.45),
+        inset 0 0 14px var(--spotify-glow, transparent);
+}
+
+/* Iluminação dinâmica radial seguindo o mouse */
+.discord-profile::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: radial-gradient(
+        300px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(255, 255, 255, 0.075),
+        rgba(255, 255, 255, 0.02) 45%,
+        transparent 75%
+    );
+    opacity: var(--spotlight-opacity, 0);
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* Borda iluminada sutil seguindo o ponteiro */
+.discord-profile::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+        220px circle at var(--mouse-x, 50%) var(--mouse-y, 50%),
+        rgba(255, 255, 255, 0.28),
+        rgba(255, 255, 255, 0.04) 55%,
+        transparent 85%
+    );
+    -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+    mask-composite: exclude;
+    opacity: var(--spotlight-opacity, 0);
+    transition: opacity 0.35s ease;
+    pointer-events: none;
+    z-index: 1;
+}
+
+.discord-profile .profile {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform-style: preserve-3d;
+}
+
+/* Profundidade 3D sutil nos elementos internos */
+.discord-profile .pfp {
+    position: relative;
+    width: 110px;
+    height: 110px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transform: translateZ(24px);
+    margin-bottom: 20px;
+}
+
+.discord-profile .nickr {
+    transform: translateZ(16px);
+}
+
+.discord-profile .subnick {
+    transform: translateZ(12px);
+}
+
+.discord-profile .badges {
+    transform: translateZ(18px);
+    transform-style: preserve-3d;
+    transition: transform 0.25s ease;
+}
+
+.discord-profile .badges:hover,
+.discord-profile .badges:focus-within,
+.discord-profile .badges.has-open-tooltip {
+    transform: translateZ(36px);
+}
+
+.discord-profile .social-buttons {
+    transform: translateZ(20px);
+    transform-style: preserve-3d;
+    transition: transform 0.25s ease;
+}
+
+.discord-profile .social-buttons:hover {
+    transform: translateZ(34px);
+}
+
+.discord-profile .card-footer-slot {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    transform: translateZ(16px);
+    transform-style: preserve-3d;
+}
+
+/* Wrapper para animação de entrada e flutuação contínua sem conflito com o 3D Tilt */
+.card-float-wrapper {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    perspective: 1000px;
+    animation:
+        cardEntrance 0.75s cubic-bezier(0.22, 1, 0.36, 1) both,
+        cardFloat 5.5s ease-in-out 0.75s infinite;
+    will-change: transform, opacity;
+}
+
+.card-float-wrapper.is-interacting {
+    animation-play-state: running, paused;
+}
+
+@keyframes cardEntrance {
+    0% {
+        opacity: 0;
+        transform: translate3d(0, 16px, 0) scale(0.96);
+    }
+    100% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+    }
+}
+
+@keyframes cardFloat {
+    0%, 100% {
+        transform: translate3d(0, 0, 0);
+    }
+    50% {
+        transform: translate3d(0, -3.5px, 0);
+    }
 }
 
 [data-tilt] {
@@ -133,16 +283,40 @@ video {
     transition-property: transform;
 }
 
-.pfp img { 
-    width: 110px;
-    height: 110px;
-
+.pfp img.profile-img {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
     background-size: cover;
     background-position: center;
     border-radius: 50%;
-    margin: 0 auto 20px;
-    border: transparent;
+    margin: 0 auto;
+    border: none;
     cursor: pointer;
+    transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.25s ease,
+        box-shadow 0.25s ease;
+}
+
+/* Decoração oficial do avatar do Discord (proporção oficial 1.2x sobre o avatar) */
+.pfp img.avatar-decoration {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 120%;
+    height: 120%;
+    max-width: none;
+    object-fit: contain;
+    border-radius: 0;
+    pointer-events: none;
+    user-select: none;
+    z-index: 2;
+    transition:
+        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease;
 }
 
 .avatars {
@@ -166,22 +340,21 @@ video {
     border: 5px solid #444;
     cursor: pointer;
 }
-.pfp img:hover {
-    transform: scale(1.1);
-    filter: brightness(1.2);
-    transition: .2s;
+
+.pfp:hover img.profile-img {
+    transform: scale(1.07);
+    filter: brightness(1.14);
 }
-.pfp img:hover {
-    transform: scale(1.1);
-    filter: brightness(1.2);
-    transition: .2s;
+
+.pfp:hover img.avatar-decoration {
+    transform: translate(-50%, -50%) scale(1.07);
 }
 
 .nick {
     font-family: 'LaachirDeeper-Bold', sans-serif; 
     font-size: 24px;
     font-weight: bold;
-    margin: 0 0 -9px;
+    margin: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -189,10 +362,11 @@ video {
 }
 
 .nickr {
-    font-family: 'LaachirDeeper-Bold';
+    font-family: 'LaachirDeeper-Bold', sans-serif;
     font-size: 29px;
     font-weight: bold; 
-    margin: 0 0 -9px;
+    line-height: 1.2;
+    margin: 0;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -202,93 +376,606 @@ video {
 .subnick {
     font-family: 'LaachirDeeper-Bold', sans-serif;  
     font-size: 16px;
+    line-height: 1.3;
     opacity: 0.7;
     user-select: none;
     display: flex;
     justify-content: center;
     align-items: center;
-    margin-top: 30px;
-    
-}
-.badges {
-
-    display: flex;
-    flex-direction: row;
-    justify-content: center;
-    align-items: center;
-    margin-top: 5px;
-    
+    margin-top: 12px;
 }
 
-
-.badge {
-    width: 23px;
-    height: 23px;
-    background-size: cover;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-left: 7px;
-  
-    position: relative;
-
-}
-
-.badge[data-tooltip] {
-    position: relative;
+.discord-username {
+    appearance: none;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    font: inherit;
     cursor: pointer;
 }
 
-.badge[data-tooltip]::after {
-    content: attr(data-tooltip);
+.discord-username:focus-visible {
+    outline: 1px solid currentColor;
+    outline-offset: 4px;
+    border-radius: 3px;
+}
+
+.clipboard-selection {
+    position: fixed;
+    top: 0;
+    left: 0;
+    opacity: 0;
+    pointer-events: none;
+    font-size: 16px;
+}
+
+.card-action-feedback {
     position: absolute;
-    background-color: #444;
-    color: #fff;
-    padding: 5px 10px;
-    border-radius: 5px;
-    bottom: 30px;
+    top: 100%;
     left: 50%;
     transform: translateX(-50%);
+    margin-top: 2px;
+    color: #f0f0f0;
+    font: 500 12px/1.2 Arial, Helvetica, sans-serif;
+    text-shadow: 0 1px 5px #000;
     white-space: nowrap;
-    z-index: 1;
-    font-size: 12px;
+    pointer-events: none;
+}
+
+.card-action-feedback::before {
+    content: none;
+}
+
+.badges {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+    margin-top: 18px;
+    max-width: 100%;
+    line-height: 0;
+}
+
+.badges.is-empty {
+    display: none;
+}
+
+.badge {
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: none;
+    padding: 0;
+    width: 24px;
+    height: 24px;
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0;
+    line-height: 0;
+    position: relative;
+    cursor: pointer;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+    animation: badgePopIn 0.36s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+    animation-delay: calc(var(--badge-index, 0) * 45ms);
+}
+
+/* Área de toque confortável sem alterar o espaçamento visual */
+.badge::before {
+    content: "";
+    position: absolute;
+    inset: -5px;
+}
+
+@keyframes badgePopIn {
+    0% {
+        opacity: 0;
+        transform: translateY(5px) scale(0.88);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+.badge-img,
+.badge-official-img {
+    width: 22px;
+    height: 22px;
+    aspect-ratio: 1 / 1;
+    display: block;
+    flex-shrink: 0;
+    object-fit: contain;
+    pointer-events: none;
+    user-select: none;
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+    transition:
+        transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        filter 0.22s ease;
+}
+
+/* Leve realce de contraste para os ícones prateados de Nível 1 sobre o fundo escuro */
+.badge[data-badge-tier="1"] .badge-img {
+    filter: brightness(1.12) contrast(1.06) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.45));
+}
+
+.badge:hover,
+.badge:focus-visible,
+.badge.is-tooltip-open {
+    transform: translateZ(2px);
+    z-index: 25;
+}
+
+.badge:hover .badge-img,
+.badge:focus-visible .badge-img,
+.badge.is-tooltip-open .badge-img {
+    transform: translateY(-2px) scale(1.15);
+    filter: brightness(1.1) drop-shadow(0 0 8px rgba(255, 255, 255, 0.32)) drop-shadow(0 3px 6px rgba(0, 0, 0, 0.5));
+}
+
+.badge:active .badge-img {
+    transform: translateY(0) scale(1.04);
+}
+
+.badge:focus-visible {
+    border-radius: 6px;
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.4);
+}
+
+/* Tooltip premium para badges (hover desktop + teclado + toque mobile) */
+.badge-tooltip {
+    position: absolute;
+    bottom: calc(100% + 9px);
+    left: 50%;
+    transform: translateX(-50%) translateY(5px) scale(0.96);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    width: max-content;
+    max-width: 245px;
+    padding: 7px 11px;
+    border-radius: 9px;
+    background-color: rgba(15, 16, 21, 0.95);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.65);
+    color: #ffffff;
+    text-align: center;
+    font-family: Arial, Helvetica, sans-serif;
+    line-height: 1.3;
+    pointer-events: none;
     opacity: 0;
-    transition: opacity 0.3s ease;
-    font-family: 'Arial', sans-serif;
+    visibility: hidden;
+    z-index: 40;
+    transition:
+        opacity 0.2s ease,
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0.2s ease;
 }
 
-.badge[data-tooltip]:hover::after {
+.badge-tooltip.is-rich {
+    min-width: 196px;
+    max-width: 250px;
+    padding: 9px 12px;
+    gap: 3px;
+    align-items: stretch;
+    text-align: left;
+}
+
+.badge-tooltip-title {
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.badge-tooltip-stat {
+    font-size: 11.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    color: #eef0f6;
+    white-space: nowrap;
+}
+
+.badge-tooltip-desc {
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 1.32;
+    color: rgba(255, 255, 255, 0.72);
+    white-space: normal;
+}
+
+.badge-tooltip-meta {
+    font-size: 10.5px;
+    font-weight: 500;
+    line-height: 1.3;
+    color: rgba(255, 255, 255, 0.84);
+    white-space: nowrap;
+}
+
+.badge-tooltip-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 4px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    width: 100%;
+}
+
+.badge-tooltip-progress-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    font-size: 10px;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.78);
+}
+
+.badge-tooltip-progress-label {
+    white-space: nowrap;
+}
+
+.badge-tooltip-progress-value {
+    font-weight: 600;
+    color: #ffffff;
+    white-space: nowrap;
+}
+
+.badge-tooltip-bar {
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 4px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.13);
+    overflow: hidden;
+}
+
+.badge-tooltip-bar-fill {
+    display: block;
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #8b9dff 0%, #d4dcff 100%);
+    transition: width 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.badge-tooltip-source {
+    margin-top: 2px;
+    font-size: 9.5px;
+    font-weight: 400;
+    line-height: 1.2;
+    color: rgba(255, 255, 255, 0.45);
+    white-space: nowrap;
+}
+
+.badge:hover .badge-tooltip,
+.badge:focus-visible .badge-tooltip,
+.badge.is-tooltip-open .badge-tooltip {
     opacity: 1;
+    visibility: visible;
+    transform: translateX(-50%) translateY(0) scale(1);
 }
 
-.badge,
-.social-button,
-.subnick {
-    margin-top: 10px;
+/* Ajuste lateral suave para o primeiro e último badge não saírem da borda no mobile */
+.badge:first-child:not(:only-child) .badge-tooltip {
+    left: 0;
+    transform: translateX(-10%) translateY(5px) scale(0.96);
+}
+
+.badge:first-child:not(:only-child):hover .badge-tooltip,
+.badge:first-child:not(:only-child):focus-visible .badge-tooltip,
+.badge:first-child:not(:only-child).is-tooltip-open .badge-tooltip {
+    transform: translateX(-10%) translateY(0) scale(1);
+}
+
+.badge:last-child:not(:only-child) .badge-tooltip {
+    left: auto;
+    right: 0;
+    transform: translateX(10%) translateY(5px) scale(0.96);
+}
+
+.badge:last-child:not(:only-child):hover .badge-tooltip,
+.badge:last-child:not(:only-child):focus-visible .badge-tooltip,
+.badge:last-child:not(:only-child).is-tooltip-open .badge-tooltip {
+    transform: translateX(10%) translateY(0) scale(1);
+}
+
+.social-button[data-tooltip]::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    background-color: rgba(16, 16, 20, 0.94);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.5);
+    color: #fff;
+    padding: 5px 10px;
+    border-radius: 6px;
+    bottom: 40px;
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    white-space: nowrap;
+    z-index: 20;
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+.social-button[data-tooltip]:hover::after,
+.social-button[data-tooltip]:focus-visible::after {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
 }
 
 .social-buttons {
-    margin-top: 20px;
+    margin-top: 26px;
     display: flex;
+    flex-wrap: wrap;
     justify-content: center;
+    align-items: center;
+    gap: 14px;
 }
 
 .social-button {
-    margin: 0 10px;
-    width: 30px;
-    height: 30px;
-    background-color: transparent; 
+    position: relative;
+    margin: 0;
+    width: 34px;
+    height: 34px;
+    background-color: transparent;
     border-radius: 50%;
     display: flex;
     align-items: center;
     justify-content: center;
     cursor: pointer;
-    transition: background-color 0.3s ease;
+    transition:
+        background-color 0.25s ease,
+        box-shadow 0.25s ease,
+        transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
     text-decoration: none;
+    will-change: transform;
+    -webkit-tap-highlight-color: transparent;
 }
 
 .social-button:hover {
-    background-color: #eb0091; 
+    background-color: #eb0091;
+    box-shadow: 0 0 12px rgba(235, 0, 145, 0.45);
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(1.12);
+}
+
+.social-button:active {
+    transform: translate3d(var(--mag-x, 0px), var(--mag-y, 0px), 0) scale(0.94);
+}
+
+.social-button:focus-visible {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.5);
+}
+
+.social-svg-icon {
+    width: 19px;
+    height: 19px;
+    display: block;
+    color: #FFFFFF;
+    pointer-events: none;
+}
+
+/* ==========================================================================
+   Região inferior do card: bio e mini player do Spotify
+   ========================================================================== */
+.card-tagline {
+    max-width: 38ch;
+    margin: 14px auto 0;
+    color: #ececec;
+    font: italic 14px/1.25 Georgia, "Times New Roman", serif;
+    text-align: center;
+    text-wrap: balance;
+    animation: cardBioEntrance 0.4s ease-out both;
+}
+
+.card-tagline:empty {
+    display: none;
+}
+
+@keyframes cardBioEntrance {
+    from { opacity: 0; transform: translateY(3px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.spotify-slot {
+    min-width: 0;
+    height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(4px);
+    pointer-events: none;
+    transition:
+        height 0.38s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        transform 0.25s ease;
+}
+
+.spotify-slot.is-visible {
+    height: var(--spotify-height, 0px);
+    opacity: 1;
+    transform: translateY(0);
+    pointer-events: auto;
+}
+
+.spotify-slot span::before,
+.social-buttons span::before,
+.badges span::before {
+    content: none !important;
+    display: none !important;
+}
+
+.spotify-card {
+    box-sizing: border-box;
+    width: 100%;
+    margin-top: 22px;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    text-align: left;
+    color: #ffffff;
+    text-decoration: none;
+    transition:
+        background-color 0.24s ease,
+        border-color 0.24s ease,
+        transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.24s ease;
+}
+
+a.spotify-card:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(255, 255, 255, 0.16);
+    transform: translateY(-1px);
+}
+
+a.spotify-card:active {
+    transform: translateY(0) scale(0.99);
+}
+
+.spotify-card.is-switching {
+    opacity: 0.35;
+    transform: translateY(2px);
+}
+
+.spotify-art-wrap {
+    position: relative;
+    width: 46px;
+    height: 46px;
+    border-radius: 6px;
+    overflow: hidden;
+    flex-shrink: 0;
+    background-color: rgba(255, 255, 255, 0.07);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.spotify-art {
+    width: 100%;
+    height: 100%;
+    display: block;
+    object-fit: cover;
+}
+
+.spotify-art-fallback {
+    width: 20px;
+    height: 20px;
+    color: rgba(255, 255, 255, 0.45);
+    display: none;
+}
+
+.spotify-art-wrap.is-fallback .spotify-art {
+    display: none;
+}
+
+.spotify-art-wrap.is-fallback .spotify-art-fallback {
+    display: block;
+}
+
+.spotify-meta {
+    min-width: 0;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.spotify-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.spotify-song {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.95);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.spotify-brand-icon {
+    font-size: 14px;
+    color: rgba(255, 255, 255, 0.72);
+    flex-shrink: 0;
+    transition: color 0.22s ease;
+}
+
+a.spotify-card:hover .spotify-brand-icon {
+    color: #1db954;
+}
+
+.spotify-artist {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.25;
+    color: rgba(255, 255, 255, 0.62);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.spotify-progress-area {
+    margin-top: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+}
+
+.spotify-progress-area.is-hidden {
+    display: none;
+}
+
+.spotify-progress-track {
+    width: 100%;
+    height: 3px;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.16);
+    overflow: hidden;
+}
+
+.spotify-progress-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.88);
+    transform-origin: left center;
+    transform: scaleX(0);
+    will-change: transform;
+}
+
+.spotify-times {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    line-height: 1;
+    color: rgba(255, 255, 255, 0.48);
+    font-variant-numeric: tabular-nums;
 }
 
 .social-icon {
@@ -319,10 +1006,11 @@ a {
 }
 
 audio {
-    controls autoplay style="background: none; border: none; width: 100%;";
-}audio {
-    controls autoplay style="background: none; border: none; width: 100%;";
+    background: none;
+    border: none;
+    width: 100%;
 }
+
 .discord-profilee {
     
     text-align: center;
@@ -393,76 +1081,469 @@ audio {
     margin: 10px -110px 10px 10px;
 }
 
+/* ==========================================================================
+   Layout principal centralizado e responsivo
+   ========================================================================== */
+.real-xd {
+    display: flex;
+    align-items: safe center;
+    justify-content: center;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    padding: calc(3.5rem + env(safe-area-inset-top, 0px)) 16px calc(3.5rem + env(safe-area-inset-bottom, 0px));
+    box-sizing: border-box;
+    overflow-y: auto;
+}
 
+.all {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 100%;
+}
 
+#discord-profile {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+}
+
+/* ==========================================================================
+   Sistema de Controle de Volume (Canto Superior Esquerdo)
+   ========================================================================== */
+.volume-control {
+    box-sizing: border-box;
+    position: fixed;
+    top: calc(1rem + env(safe-area-inset-top, 0px));
+    left: calc(1rem + env(safe-area-inset-left, 0px));
+    z-index: 30;
+    display: inline-flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 3px;
+    background-color: rgba(16, 16, 18, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+    transition:
+        background-color 0.22s ease,
+        border-color 0.22s ease,
+        box-shadow 0.22s ease;
+    touch-action: manipulation;
+    user-select: none;
+}
+
+.volume-control:hover,
+.volume-control:focus-within,
+.volume-control.is-expanded {
+    background-color: rgba(22, 22, 26, 0.9);
+    border-color: rgba(255, 255, 255, 0.14);
+}
+
+.volume-control span::before {
+    content: none !important;
+    display: none !important;
+}
+
+.volume-btn {
+    box-sizing: border-box;
+    appearance: none;
+    -webkit-appearance: none;
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.92);
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    padding: 0;
+    flex-shrink: 0;
+    transition: background-color 0.18s ease, transform 0.15s ease, color 0.18s ease;
+    outline: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.volume-btn:hover {
+    background-color: rgba(255, 255, 255, 0.08);
+    color: #ffffff;
+}
+
+.volume-btn:active {
+    transform: scale(0.93);
+}
+
+.volume-btn:focus-visible {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.45);
+}
+
+.volume-icon {
+    width: 17px;
+    height: 17px;
+    display: block;
+    pointer-events: none;
+}
+
+.volume-slider-wrap {
+    box-sizing: border-box;
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 0;
+    height: 30px;
+    opacity: 0;
+    overflow: hidden;
+    margin-left: 0;
+    margin-right: 0;
+    transition:
+        width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.2s ease,
+        margin-left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+        margin-right 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.volume-control:hover .volume-slider-wrap,
+.volume-control:focus-within .volume-slider-wrap,
+.volume-control.is-expanded .volume-slider-wrap {
+    width: 112px;
+    opacity: 1;
+    margin-left: 2px;
+    margin-right: 4px;
+}
+
+.volume-track {
+    position: absolute;
+    left: 8px;
+    right: 8px;
+    top: 50%;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: 999px;
+    background-color: rgba(255, 255, 255, 0.26);
+    overflow: hidden;
+    pointer-events: none;
+}
+
+.volume-fill {
+    height: 100%;
+    width: var(--volume-percent, 100%);
+    background-color: #ffffff;
+    border-radius: 999px;
+}
+
+.volume-thumb {
+    position: absolute;
+    top: 50%;
+    left: calc(8px + (100% - 16px) * var(--volume-ratio, 1));
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background-color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.55);
+    transform: translate(-50%, -50%);
+    pointer-events: none;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.volume-slider-wrap:hover .volume-thumb,
+.volume-slider-wrap:active .volume-thumb {
+    transform: translate(-50%, -50%) scale(1.16);
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.45);
+}
+
+.volume-slider {
+    position: relative;
+    z-index: 2;
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    opacity: 0;
+    cursor: pointer;
+    touch-action: pan-x;
+}
+
+.volume-slider-wrap:focus-within .volume-track {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+}
+
+/* ==========================================================================
+   Cursor Personalizado Premium (Apenas Desktop / Dispositivos com Mouse)
+   ========================================================================== */
+.custom-cursor-dot,
+.custom-cursor-ring {
+    position: fixed;
+    top: 0;
+    left: 0;
+    pointer-events: none !important;
+    user-select: none;
+    border-radius: 50%;
+    opacity: 0;
+    will-change: transform, opacity;
+}
+
+.custom-cursor-dot {
+    width: 6px;
+    height: 6px;
+    background-color: #ffffff;
+    box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+    z-index: 10001;
+    transition:
+        opacity 0.2s ease,
+        width 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+        background-color 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+.custom-cursor-ring {
+    width: 28px;
+    height: 28px;
+    border: 1px solid rgba(255, 255, 255, 0.36);
+    background-color: rgba(255, 255, 255, 0.015);
+    z-index: 10000;
+    transition:
+        opacity 0.25s ease,
+        width 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        height 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.22s ease,
+        background-color 0.22s ease,
+        box-shadow 0.22s ease;
+}
+
+.custom-cursor-dot.is-visible,
+.custom-cursor-ring.is-visible {
+    opacity: 1;
+}
+
+.custom-cursor-ring.is-on-card {
+    border-color: rgba(255, 255, 255, 0.5);
+    box-shadow: 0 0 14px rgba(255, 255, 255, 0.12);
+}
+
+.custom-cursor-ring.is-hovering {
+    width: 40px;
+    height: 40px;
+    border-color: rgba(255, 255, 255, 0.72);
+    background-color: rgba(255, 255, 255, 0.06);
+}
+
+.custom-cursor-dot.is-hovering {
+    width: 4px;
+    height: 4px;
+}
+
+.custom-cursor-ring.is-clicking {
+    width: 21px;
+    height: 21px;
+    border-color: rgba(255, 255, 255, 0.92);
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+.custom-cursor-dot.is-clicking {
+    width: 8px;
+    height: 8px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    html.has-custom-cursor,
+    html.has-custom-cursor body,
+    html.has-custom-cursor a,
+    html.has-custom-cursor button,
+    html.has-custom-cursor [role="button"],
+    html.has-custom-cursor input[type="range"],
+    html.has-custom-cursor .overlay,
+    html.has-custom-cursor .badge,
+    html.has-custom-cursor .pfp img,
+    html.has-custom-cursor .social-button,
+    html.has-custom-cursor .spotify-card {
+        cursor: none !important;
+    }
+
+    html.has-custom-cursor input[type="text"],
+    html.has-custom-cursor input[type="search"],
+    html.has-custom-cursor input[type="email"],
+    html.has-custom-cursor input[type="password"],
+    html.has-custom-cursor textarea,
+    html.has-custom-cursor [contenteditable="true"] {
+        cursor: text !important;
+    }
+}
+
+@media (hover: none), (pointer: coarse) {
+    .custom-cursor-dot,
+    .custom-cursor-ring {
+        display: none !important;
+    }
+}
+
+/* ==========================================================================
+   Responsividade completa (Desktop, Notebooks, Tablets, iPhones, Android)
+   ========================================================================== */
 @media (max-width: 650px) {
-  body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+    body {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100dvh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+    }
+
+    .discord-profile {
+        width: min(380px, calc(100vw - 32px));
+        max-width: min(380px, calc(100vw - 32px));
+        min-height: min(490px, calc(100dvh - 110px));
+        padding: clamp(56px, 9vh, 88px) 32px;
+    }
+
+    .social-button {
+        width: 38px;
+        height: 38px;
+    }
 }
 
-@media (max-width: 500px) {
-  body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+@media (max-width: 480px) {
+    .discord-profile {
+        width: min(370px, calc(100vw - 32px));
+        max-width: min(370px, calc(100vw - 32px));
+        min-height: min(475px, calc(100dvh - 110px));
+        padding: clamp(48px, 8vh, 80px) 26px;
+    }
+
+    .badges {
+        gap: 8px;
+    }
+
+    .badge {
+        width: 22px;
+        height: 22px;
+    }
+
+    .badge-img,
+    .badge-official-img {
+        width: 20px;
+        height: 20px;
+    }
+
+    .badge-tooltip {
+        max-width: min(226px, calc(100vw - 32px));
+    }
+
+    .badge-tooltip.is-rich {
+        min-width: 184px;
+        max-width: min(232px, calc(100vw - 32px));
+    }
 }
 
-@media (max-width: 400px) {
-  body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+@media (max-width: 360px) {
+    .discord-profile {
+        width: calc(100vw - 24px);
+        max-width: calc(100vw - 24px);
+        min-height: min(430px, calc(100dvh - 100px));
+        padding: clamp(36px, 7vh, 64px) 18px;
+    }
+
+    .discord-profile .pfp {
+        width: 96px;
+        height: 96px;
+    }
+
+    .badges {
+        gap: 6px;
+    }
+
+    .badge {
+        width: 20px;
+        height: 20px;
+    }
+
+    .badge-img,
+    .badge-official-img {
+        width: 18px;
+        height: 18px;
+    }
+
+    .nickr {
+        font-size: 26px;
+    }
+
+    .subnick {
+        font-size: 15px;
+    }
+
+    .spotify-card {
+        padding: 8px 10px;
+        gap: 9px;
+    }
+
+    .spotify-art-wrap {
+        width: 40px;
+        height: 40px;
+    }
 }
 
-@media (max-width: 300px) {
-  body {
-    margin: 0;
-    padding: 0;
-    width: 100%;
-    height: 100dvh;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-  }
+@media (max-height: 620px) {
+    .real-xd {
+        padding-block: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-bottom));
+    }
+
+    .discord-profile {
+        min-height: auto;
+        padding-top: clamp(24px, 5vh, 48px);
+        padding-bottom: clamp(24px, 5vh, 48px);
+    }
+
+    .discord-profile .pfp {
+        width: 86px;
+        height: 86px;
+        margin-bottom: 12px;
+    }
 }
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+
+    .badge {
+        animation: none !important;
+    }
+
+    .custom-cursor-dot,
+    .custom-cursor-ring {
+        display: none !important;
+    }
+}
+
 /* Remove scroll geral em todos os dispositivos */
 html, body {
-  height: 100dvh;
-  overflow: hidden !important;
-  overscroll-behavior: none;
-  touch-action: none;
-  max-height: 100dvh;
+    width: 100%;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 100vw;
+    max-height: 100dvh;
+    overflow: hidden !important;
+    overscroll-behavior: none;
+    touch-action: manipulation;
 }

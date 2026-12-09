@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="description" content="Perfil com integração Discord, música e redes sociais." />
   <title>real xd</title>
 
@@ -22,30 +22,31 @@
   </style>
 
   <!-- Scripts auxiliares -->
-  <script src="js/point.js"></script>
   <script src="js/blocker.js"></script>
-  <script src="js/api.js"></script>
+  <script src="js/api.js" defer></script>
   <script src="js/x.js"></script>
 
   <script>
     function fetchUserImage(imgElementId) {
       const imgPath = "images/rt.png";
-      document.getElementById(imgElementId).src = imgPath;
-    }
-
-    function translateStatus(status) {
-      switch (status) {
-        case "online": return "Online";
-        case "idle": return "Ausente";
-        case "dnd": return "Não Perturbe";
-        case "offline": return "Offline";
-        default: return status;
+      const el = document.getElementById(imgElementId);
+      if (el) {
+        el.src = imgPath;
       }
     }
 
-    window.onload = function () {
+    function escapeHtml(value) {
+      return String(value == null ? "" : value)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    window.addEventListener("load", function () {
       fetchUserImage("rt");
-    };
+    });
 
     let originalTitle = "real xd";
     let blinkState = true;
@@ -58,14 +59,48 @@
 
 <body>
 
-  <!-- Botão do Discord -->
-  <div class="venda">
-    <div class="venda-1">
-      <a href="https://discord.gg/dqzcnuFYfA" class="venda-2">
-        <span class="venda-3">💸 real xd</span>
-      </a>
+  <!-- Controle de Volume (Canto Superior Esquerdo) -->
+  <div id="volume-control" class="volume-control" role="region" aria-label="Controle de áudio">
+    <button type="button" id="volume-btn" class="volume-btn" aria-label="Silenciar ou ativar som" aria-expanded="false">
+      <!-- Ícone Volume Alto -->
+      <svg id="icon-vol-high" class="volume-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+      </svg>
+      <!-- Ícone Volume Baixo -->
+      <svg id="icon-vol-low" class="volume-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      </svg>
+      <!-- Ícone Mudo -->
+      <svg id="icon-vol-muted" class="volume-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display: none;">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" fill="currentColor"></polygon>
+        <line x1="23" y1="9" x2="17" y2="15"></line>
+        <line x1="17" y1="9" x2="23" y2="15"></line>
+      </svg>
+    </button>
+    <div id="volume-slider-wrap" class="volume-slider-wrap">
+      <div class="volume-track" aria-hidden="true">
+        <div class="volume-fill"></div>
+      </div>
+      <div class="volume-thumb" aria-hidden="true"></div>
+      <input
+        type="range"
+        id="volume-slider"
+        class="volume-slider"
+        min="0"
+        max="1"
+        step="0.01"
+        value="1"
+        aria-label="Volume do áudio"
+      />
     </div>
   </div>
+
+  <!-- Cursor Personalizado Premium (Desktop) -->
+  <div id="custom-cursor-dot" class="custom-cursor-dot" aria-hidden="true"></div>
+  <div id="custom-cursor-ring" class="custom-cursor-ring" aria-hidden="true"></div>
 
   <!-- Overlay para iniciar vídeo -->
   <div class="overlay fullscreen" onclick="startSite()"
@@ -75,69 +110,543 @@
   </div>
 
   <!-- VÍDEO DE FUNDO -->
-  <video id="bg-video" loop playsinline preload="auto"
+  <video id="bg-video" loop playsinline webkit-playsinline preload="auto"
     disablePictureInPicture controlslist="nodownload nofullscreen noremoteplayback"
-    muted
-    style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1;">
+    muted>
+    <source src="media/Neww.mp4" type="video/mp4" />
     <source src="media/neww.mp4" type="video/mp4" />
     Seu navegador não suporta vídeo.
   </video>
 
   <!-- Perfil -->
-  <div class="real-xd" style="display: flex; align-items: center; justify-content: center; height: 100vh;">
+  <div class="real-xd">
     <div class="all" style="text-align: center;">
       <div id="discord-profile" style="font-family: Arial;"></div>
     </div>
   </div>
 
-  <!-- Script de perfil Discord -->
+  <!-- Script de controle de áudio e perfil Discord -->
   <script>
+    (function () {
+      const STORAGE_VOL_KEY = "realxd_volume";
+      const STORAGE_MUTE_KEY = "realxd_muted";
+      const DEFAULT_VOLUME = 1;
+
+      const video = document.getElementById("bg-video");
+      const control = document.getElementById("volume-control");
+      const btn = document.getElementById("volume-btn");
+      const sliderWrap = document.getElementById("volume-slider-wrap");
+      const slider = document.getElementById("volume-slider");
+      const iconHigh = document.getElementById("icon-vol-high");
+      const iconLow = document.getElementById("icon-vol-low");
+      const iconMuted = document.getElementById("icon-vol-muted");
+
+      let savedVol = parseFloat(localStorage.getItem(STORAGE_VOL_KEY));
+      if (!Number.isFinite(savedVol) || savedVol < 0 || savedVol > 1) {
+        savedVol = DEFAULT_VOLUME;
+      }
+
+      let isMuted = localStorage.getItem(STORAGE_MUTE_KEY) === "true";
+      let lastNonZeroVolume = savedVol > 0 ? savedVol : DEFAULT_VOLUME;
+      let currentVolume = savedVol;
+      let touchCollapseTimer = null;
+
+      function savePreferences() {
+        try {
+          localStorage.setItem(STORAGE_VOL_KEY, String(currentVolume));
+          localStorage.setItem(STORAGE_MUTE_KEY, String(isMuted));
+        } catch (_) {}
+      }
+
+      function updateVolumeUI() {
+        const effectiveVol = isMuted ? 0 : Math.max(0, Math.min(1, currentVolume));
+        const pct = Math.round(effectiveVol * 100);
+
+        slider.value = String(effectiveVol);
+        if (sliderWrap) {
+          sliderWrap.style.setProperty("--volume-percent", pct + "%");
+          sliderWrap.style.setProperty("--volume-ratio", String(effectiveVol));
+        }
+        slider.setAttribute("aria-valuenow", String(pct));
+        slider.setAttribute("aria-valuetext", isMuted || effectiveVol === 0 ? "Silenciado" : pct + "%");
+
+        if (isMuted || effectiveVol === 0) {
+          iconHigh.style.display = "none";
+          iconLow.style.display = "none";
+          iconMuted.style.display = "block";
+          btn.setAttribute("aria-label", "Ativar som");
+        } else if (effectiveVol < 0.5) {
+          iconHigh.style.display = "none";
+          iconLow.style.display = "block";
+          iconMuted.style.display = "none";
+          btn.setAttribute("aria-label", "Silenciar som");
+        } else {
+          iconHigh.style.display = "block";
+          iconLow.style.display = "none";
+          iconMuted.style.display = "none";
+          btn.setAttribute("aria-label", "Silenciar som");
+        }
+      }
+
+      function applyToVideo() {
+        if (!video) return;
+        video.volume = Math.max(0, Math.min(1, currentVolume));
+        video.muted = isMuted || currentVolume === 0;
+      }
+
+      function toggleMute() {
+        if (isMuted || currentVolume === 0) {
+          isMuted = false;
+          if (currentVolume === 0) {
+            currentVolume = lastNonZeroVolume > 0 ? lastNonZeroVolume : DEFAULT_VOLUME;
+          }
+          applyToVideo();
+          if (video && video.paused) {
+            video.play().catch(() => {});
+          }
+        } else {
+          lastNonZeroVolume = currentVolume;
+          isMuted = true;
+          applyToVideo();
+        }
+        savePreferences();
+        updateVolumeUI();
+      }
+
+      function scheduleTouchCollapse() {
+        clearTimeout(touchCollapseTimer);
+        touchCollapseTimer = setTimeout(() => {
+          control.classList.remove("is-expanded");
+          btn.setAttribute("aria-expanded", "false");
+        }, 4000);
+      }
+
+      let lastPointerWasTouch = false;
+      btn.addEventListener("pointerdown", function (e) {
+        lastPointerWasTouch = e.pointerType === "touch";
+      });
+
+      btn.addEventListener("click", function (e) {
+        e.stopPropagation();
+        if (lastPointerWasTouch) {
+          const alreadyExpanded = control.classList.contains("is-expanded");
+          if (!alreadyExpanded) {
+            control.classList.add("is-expanded");
+            btn.setAttribute("aria-expanded", "true");
+            scheduleTouchCollapse();
+            // Se estava mudo ao tocar no mobile, já ativa o som junto com a expansão
+            if (isMuted || currentVolume === 0) {
+              toggleMute();
+            }
+            return;
+          }
+          scheduleTouchCollapse();
+        }
+        toggleMute();
+      });
+
+      slider.addEventListener("input", function () {
+        const val = parseFloat(slider.value);
+        if (!Number.isFinite(val)) return;
+
+        currentVolume = Math.max(0, Math.min(1, val));
+        if (currentVolume > 0) {
+          lastNonZeroVolume = currentVolume;
+          isMuted = false;
+        } else {
+          isMuted = true;
+        }
+
+        applyToVideo();
+        if (video && video.paused && !isMuted) {
+          video.play().catch(() => {});
+        }
+        savePreferences();
+        updateVolumeUI();
+
+        if (control.classList.contains("is-expanded")) {
+          scheduleTouchCollapse();
+        }
+      });
+
+      document.addEventListener("pointerdown", function (e) {
+        if (control.classList.contains("is-expanded") && !control.contains(e.target)) {
+          clearTimeout(touchCollapseTimer);
+          control.classList.remove("is-expanded");
+          btn.setAttribute("aria-expanded", "false");
+        }
+      });
+
+      // Inicialização
+      if (video) {
+        video.volume = Math.max(0, Math.min(1, currentVolume));
+      }
+      updateVolumeUI();
+
+      window.AudioController = {
+        startPlayback: function () {
+          if (!video) return;
+          applyToVideo();
+          const playPromise = video.play();
+          if (playPromise && typeof playPromise.catch === "function") {
+            playPromise.catch(() => {
+              // Caso o navegador bloqueie reprodução com som, inicia mudo e permite ativar no botão
+              isMuted = true;
+              video.muted = true;
+              updateVolumeUI();
+              video.play().catch(() => {});
+            });
+          }
+        }
+      };
+    })();
+
     function startSite() {
-      const video = document.getElementById('bg-video');
-      video.muted = false;
-      video.play();
-      document.querySelector('.overlay').style.display = 'none';
+      const overlay = document.querySelector(".overlay");
+      if (overlay) {
+        overlay.style.display = "none";
+      }
+      if (window.AudioController && typeof window.AudioController.startPlayback === "function") {
+        window.AudioController.startPlayback();
+      } else {
+        const video = document.getElementById("bg-video");
+        if (video) {
+          video.muted = false;
+          video.play();
+        }
+      }
     }
 
-    fetch("https://api.lanyard.rest/v1/users/527890616739430415")
-      .then(response => response.json())
-      .then(data => {
-        const user = data.data.discord_user;
-        const status = data.data.discord_status;
-        const avatarHash = user.avatar;
-        const isGif = avatarHash.startsWith("a_");
-        const avatarExt = isGif ? "gif" : "png";
-        const avatarURL = `https://cdn.discordapp.com/avatars/${user.id}/${avatarHash}.${avatarExt}?size=1024`;
+    /* =========================================================================
+       Motor Unificado 60 FPS: Card 3D Tilt + Iluminação Dinâmica + Cursor Premium
+       ========================================================================= */
+    (function () {
+      const canHoverFine =
+        window.matchMedia &&
+        window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+      const prefersReducedMotion =
+        window.matchMedia &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-        document.getElementById("discord-profile").innerHTML = `
-          <div class="discord-profile" style="display: inline-block;">
-            <div class="profile animate__animated animate__fadeInUp animate__fast">
-              <div class="pfp">
-                <img class="profile-img" src="${avatarURL}" alt="Avatar Discord" style="border-radius: 50%; width: 100px; box-shadow: 0 0 10px black;" />
-              </div>
-              <div class="nickr">${user.username}${user.discriminator !== "0" ? "#" + user.discriminator : ""}</div>
-              <div class="nick subnick">Status: ${translateStatus(status)}</div>
-              <div class="badges">
-                <div class="badge" style="background-image: url('images/opala.png');" data-tooltip="Assinante desde 3 de abr. de 2017"></div>
-                <div class="badge" style="background-image: url('images/dev.png');" data-tooltip="Desenvolvedor Verificado de Bots Pioneiro"></div>
-                <div class="badge" style="background-image: url('images/booster.png');" data-tooltip="Impulsionando o servidor desde 11 de dez. de 2019"></div>
-              </div>
-              <div class="social-buttons">
-                <a href="https://www.instagram.com/ttheuszzk_/" target="_blank" class="social-button" aria-label="Instagram">
-                  <i class="fab fa-instagram social-icon"></i>
-                </a>
-                <a href="https://www.tiktok.com/@ttheuszzk_" target="_blank" class="social-button" aria-label="TikTok">
-                  <i class="fab fa-tiktok social-icon"></i>
-                </a>
-              </div>
-            </div>
-          </div>
-        `;
-      })
-      .catch(err => {
-        console.error("Erro ao carregar dados do Discord:", err);
-        document.getElementById("discord-profile").innerText = "Não foi possível carregar o perfil.";
-      });
+      if (!canHoverFine || prefersReducedMotion) {
+        window.InteractiveExperience = { bindCard: function () {} };
+        return;
+      }
+
+      const dot = document.getElementById("custom-cursor-dot");
+      const ring = document.getElementById("custom-cursor-ring");
+
+      // Estado do Cursor
+      let mouseX = window.innerWidth / 2;
+      let mouseY = window.innerHeight / 2;
+      let ringX = mouseX;
+      let ringY = mouseY;
+      let cursorInitialized = false;
+
+      // Estado do Card 3D
+      const MAX_TILT_DEG = 6.5;
+      let cardEl = null;
+      let floatWrapperEl = null;
+      let cardRect = null;
+      let isPointerOnCard = false;
+      let targetTiltX = 0;
+      let targetTiltY = 0;
+      let currentTiltX = 0;
+      let currentTiltY = 0;
+      let targetScale = 1;
+      let currentScale = 1;
+      let spotX = 50;
+      let spotY = 50;
+      let currentSpotX = 50;
+      let currentSpotY = 50;
+
+      let rafId = null;
+
+      function scheduleFrame() {
+        if (rafId === null) {
+          rafId = requestAnimationFrame(renderFrame);
+        }
+      }
+
+      function renderFrame() {
+        rafId = null;
+        let needsNextFrame = false;
+
+        // 1. Atualiza o Cursor Personalizado
+        if (dot && ring && cursorInitialized) {
+          const dx = mouseX - ringX;
+          const dy = mouseY - ringY;
+          ringX += dx * 0.2;
+          ringY += dy * 0.2;
+
+          dot.style.transform = `translate3d(${mouseX.toFixed(1)}px, ${mouseY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+          ring.style.transform = `translate3d(${ringX.toFixed(1)}px, ${ringY.toFixed(1)}px, 0) translate(-50%, -50%)`;
+
+          if (Math.abs(dx) > 0.08 || Math.abs(dy) > 0.08) {
+            needsNextFrame = true;
+          }
+        }
+
+        // 2. Atualiza o Card 3D e Iluminação Dinâmica
+        if (cardEl) {
+          const dtx = targetTiltX - currentTiltX;
+          const dty = targetTiltY - currentTiltY;
+          const dsc = targetScale - currentScale;
+          const dsx = spotX - currentSpotX;
+          const dsy = spotY - currentSpotY;
+
+          currentTiltX += dtx * 0.11;
+          currentTiltY += dty * 0.11;
+          currentScale += dsc * 0.11;
+          currentSpotX += dsx * 0.18;
+          currentSpotY += dsy * 0.18;
+
+          const activeTilt =
+            Math.abs(dtx) > 0.01 ||
+            Math.abs(dty) > 0.01 ||
+            Math.abs(dsc) > 0.0005 ||
+            Math.abs(currentTiltX) > 0.01 ||
+            Math.abs(currentTiltY) > 0.01;
+
+          if (activeTilt || isPointerOnCard) {
+            cardEl.style.transform =
+              `perspective(1000px) ` +
+              `rotateX(${currentTiltX.toFixed(2)}deg) ` +
+              `rotateY(${currentTiltY.toFixed(2)}deg) ` +
+              `scale3d(${currentScale.toFixed(3)}, ${currentScale.toFixed(3)}, 1)`;
+
+            if (isPointerOnCard || Math.abs(dsx) > 0.1 || Math.abs(dsy) > 0.1) {
+              cardEl.style.setProperty("--mouse-x", `${currentSpotX.toFixed(1)}px`);
+              cardEl.style.setProperty("--mouse-y", `${currentSpotY.toFixed(1)}px`);
+            }
+
+            if (
+              Math.abs(dtx) > 0.01 ||
+              Math.abs(dty) > 0.01 ||
+              Math.abs(dsc) > 0.0005 ||
+              Math.abs(dsx) > 0.1 ||
+              Math.abs(dsy) > 0.1
+            ) {
+              needsNextFrame = true;
+            }
+          } else {
+            currentTiltX = 0;
+            currentTiltY = 0;
+            currentScale = 1;
+            cardEl.style.transform = "";
+          }
+        }
+
+        if (needsNextFrame) {
+          scheduleFrame();
+        }
+      }
+
+      // Eventos globais do Cursor Personalizado
+      if (dot && ring) {
+        const CLICKABLE_SELECTOR =
+          "a, button, [role='button'], input[type='range'], .overlay, .badge, .pfp img.profile-img, .social-button, .spotify-card";
+
+        window.addEventListener(
+          "mousemove",
+          function (e) {
+            mouseX = e.clientX;
+            mouseY = e.clientY;
+
+            if (!cursorInitialized) {
+              cursorInitialized = true;
+              ringX = mouseX;
+              ringY = mouseY;
+              dot.classList.add("is-visible");
+              ring.classList.add("is-visible");
+              document.documentElement.classList.add("has-custom-cursor");
+            }
+
+            const target = e.target;
+            if (target && typeof target.closest === "function") {
+              const isClickable = Boolean(target.closest(CLICKABLE_SELECTOR));
+              dot.classList.toggle("is-hovering", isClickable);
+              ring.classList.toggle("is-hovering", isClickable);
+            }
+
+            scheduleFrame();
+          },
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "mousedown",
+          function () {
+            if (!cursorInitialized) return;
+            dot.classList.add("is-clicking");
+            ring.classList.add("is-clicking");
+          },
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "mouseup",
+          function () {
+            dot.classList.remove("is-clicking");
+            ring.classList.remove("is-clicking");
+          },
+          { passive: true }
+        );
+
+        window.addEventListener(
+          "pointerdown",
+          function (e) {
+            if (e.pointerType === "touch") {
+              cursorInitialized = false;
+              dot.classList.remove("is-visible", "is-hovering", "is-clicking");
+              ring.classList.remove("is-visible", "is-hovering", "is-clicking", "is-on-card");
+              document.documentElement.classList.remove("has-custom-cursor");
+            }
+          },
+          { passive: true }
+        );
+
+        document.addEventListener(
+          "mouseleave",
+          function () {
+            dot.classList.remove("is-visible");
+            ring.classList.remove("is-visible");
+          },
+          { passive: true }
+        );
+
+        document.addEventListener(
+          "mouseenter",
+          function () {
+            if (cursorInitialized) {
+              dot.classList.add("is-visible");
+              ring.classList.add("is-visible");
+            }
+          },
+          { passive: true }
+        );
+      }
+
+      function bindCard() {
+        const nextCard = document.getElementById("interactive-card");
+        floatWrapperEl = document.getElementById("card-float-wrapper");
+        if (!nextCard || nextCard.dataset.interactiveBound === "1") return;
+        cardEl = nextCard;
+        cardEl.dataset.interactiveBound = "1";
+
+        function updateCardRect() {
+          if (cardEl) {
+            cardRect = cardEl.getBoundingClientRect();
+          }
+        }
+
+        cardEl.addEventListener(
+          "mouseenter",
+          function (e) {
+            isPointerOnCard = true;
+            updateCardRect();
+            targetScale = 1.012;
+            cardEl.classList.add("is-tilting");
+            cardEl.style.setProperty("--spotlight-opacity", "1");
+            if (floatWrapperEl) {
+              floatWrapperEl.classList.add("is-interacting");
+            }
+            if (ring) {
+              ring.classList.add("is-on-card");
+            }
+            if (cardRect) {
+              spotX = e.clientX - cardRect.left;
+              spotY = e.clientY - cardRect.top;
+              currentSpotX = spotX;
+              currentSpotY = spotY;
+            }
+            scheduleFrame();
+          },
+          { passive: true }
+        );
+
+        cardEl.addEventListener(
+          "mousemove",
+          function (e) {
+            if (!cardRect || cardRect.width === 0) {
+              updateCardRect();
+            }
+            if (!cardRect) return;
+
+            const relX = e.clientX - cardRect.left;
+            const relY = e.clientY - cardRect.top;
+            const normX = Math.max(-1, Math.min(1, (relX / cardRect.width) * 2 - 1));
+            const normY = Math.max(-1, Math.min(1, (relY / cardRect.height) * 2 - 1));
+
+            targetTiltY = normX * MAX_TILT_DEG;
+            targetTiltX = -normY * MAX_TILT_DEG;
+            spotX = relX;
+            spotY = relY;
+
+            scheduleFrame();
+          },
+          { passive: true }
+        );
+
+        cardEl.addEventListener(
+          "mouseleave",
+          function () {
+            isPointerOnCard = false;
+            targetTiltX = 0;
+            targetTiltY = 0;
+            targetScale = 1;
+            cardEl.classList.remove("is-tilting");
+            cardEl.style.setProperty("--spotlight-opacity", "0");
+            if (floatWrapperEl) {
+              floatWrapperEl.classList.remove("is-interacting");
+            }
+            if (ring) {
+              ring.classList.remove("is-on-card");
+            }
+            scheduleFrame();
+          },
+          { passive: true }
+        );
+
+        window.addEventListener("resize", updateCardRect, { passive: true });
+        window.addEventListener("pagehide", function () {
+          window.removeEventListener("resize", updateCardRect);
+          if (rafId !== null) {
+            cancelAnimationFrame(rafId);
+            rafId = null;
+          }
+        }, { once: true });
+
+        // Efeito magnético sutil nos botões de redes sociais
+        const socialBtns = cardEl.querySelectorAll(".social-button");
+        socialBtns.forEach(function (btn) {
+          btn.addEventListener(
+            "mousemove",
+            function (e) {
+              const r = btn.getBoundingClientRect();
+              const cx = r.left + r.width / 2;
+              const cy = r.top + r.height / 2;
+              const mx = Math.max(-3.5, Math.min(3.5, (e.clientX - cx) * 0.22));
+              const my = Math.max(-3.5, Math.min(3.5, (e.clientY - cy) * 0.22));
+              btn.style.setProperty("--mag-x", `${mx.toFixed(1)}px`);
+              btn.style.setProperty("--mag-y", `${my.toFixed(1)}px`);
+            },
+            { passive: true }
+          );
+
+          btn.addEventListener(
+            "mouseleave",
+            function () {
+              btn.style.setProperty("--mag-x", "0px");
+              btn.style.setProperty("--mag-y", "0px");
+            },
+            { passive: true }
+          );
+        });
+      }
+
+      window.InteractiveExperience = { bindCard: bindCard };
+    })();
   </script>
 
 </body>
